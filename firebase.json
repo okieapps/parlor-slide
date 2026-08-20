@@ -1,0 +1,46 @@
+{
+  "firestore": { "rules": "firestore.rules" },
+  "storage": { "rules": "storage.rules" },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "parlor-slide",
+          "appId": "1:378472593461:android:ebfd8f29c46666ef29997c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "parlor-slide",
+          "appId": "1:378472593461:ios:f8d85d3d09bcbd5d29997c",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "parlor-slide",
+          "configurations": {
+            "android": "1:378472593461:android:ebfd8f29c46666ef29997c",
+            "ios": "1:378472593461:ios:f8d85d3d09bcbd5d29997c"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}

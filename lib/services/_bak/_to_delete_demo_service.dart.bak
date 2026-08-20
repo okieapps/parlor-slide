@@ -1,0 +1,76 @@
+import '../models/spectrum_question.dart';
+import '../screens/matches/matches_screen.dart';
+
+class DemoService {
+  static const List<Map<String, dynamic>> fakeProfiles = [
+    {'uid':'demo_001','firstName':'Sarah','lastName':'M.','photoUrl':null,'roomTier':'study','isVerified':true,'bio':'Bookshop owner by day, amateur astronomer by night. I believe the best conversations happen over a slow dinner.','occupation':'Bookshop owner','education':"Bachelor's degree",'city':'Tulsa, OK'},
+    {'uid':'demo_002','firstName':'James','lastName':'K.','photoUrl':null,'roomTier':'parlor','isVerified':false,'bio':'Architect with a weakness for old maps and strong coffee. Ask me about my sourdough.','occupation':'Architect','education':"Master's degree",'city':'Oklahoma City, OK'},
+    {'uid':'demo_003','firstName':'Elena','lastName':'R.','photoUrl':null,'roomTier':'chaise','isVerified':true,'bio':"Chef and traveler. I've cooked in 14 countries and I'm just getting started.",'occupation':'Executive chef','education':'Trade / vocational certification','city':'Edmond, OK'},
+    {'uid':'demo_004','firstName':'Marcus','lastName':'T.','photoUrl':null,'roomTier':'study','isVerified':true,'bio':'High school history teacher who coaches debate on weekends. I think deeply and argue well.','occupation':'Teacher','education':"Master's degree",'city':'Norman, OK'},
+    {'uid':'demo_005','firstName':'Priya','lastName':'N.','photoUrl':null,'roomTier':'parlor','isVerified':false,'bio':'Data scientist who paints on weekends. Equally comfortable with spreadsheets and canvases.','occupation':'Data scientist','education':'Doctoral degree (PhD)','city':'Stillwater, OK'},
+  ];
+
+  static Map<String, SpectrumAnswer> _answersFor(String uid) {
+    Map<String, int> vals;
+    switch (uid) {
+      case 'demo_001':
+        vals = {'personality_1':30,'personality_2':75,'personality_3':85,'personality_4':40,'personality_5':70,'social_1':25,'social_2':60,'social_3':35,'social_4':80,'social_5':45,'values_1':90,'values_2':70,'values_3':85,'values_4':60,'values_5':75,'relationship_1':80,'relationship_2':65,'relationship_3':70,'relationship_4':55,'relationship_5':85};
+        break;
+      case 'demo_002':
+        vals = {'personality_1':65,'personality_2':40,'personality_3':75,'personality_4':55,'personality_5':80,'social_1':50,'social_2':70,'social_3':60,'social_4':65,'social_5':55,'values_1':60,'values_2':65,'values_3':45,'values_4':80,'values_5':55,'relationship_1':60,'relationship_2':50,'relationship_3':65,'relationship_4':75,'relationship_5':55};
+        break;
+      case 'demo_003':
+        vals = {'personality_1':90,'personality_2':80,'personality_3':60,'personality_4':85,'personality_5':75,'social_1':85,'social_2':90,'social_3':70,'social_4':45,'social_5':80,'values_1':55,'values_2':50,'values_3':40,'values_4':70,'values_5':65,'relationship_1':75,'relationship_2':85,'relationship_3':80,'relationship_4':40,'relationship_5':70};
+        break;
+      case 'demo_004':
+        vals = {'personality_1':55,'personality_2':60,'personality_3':80,'personality_4':45,'personality_5':85,'social_1':40,'social_2':65,'social_3':50,'social_4':70,'social_5':45,'values_1':75,'values_2':80,'values_3':70,'values_4':65,'values_5':80,'relationship_1':70,'relationship_2':55,'relationship_3':75,'relationship_4':60,'relationship_5':80};
+        break;
+      default:
+        vals = {'personality_1':60,'personality_2':65,'personality_3':70,'personality_4':55,'personality_5':75,'social_1':45,'social_2':60,'social_3':55,'social_4':70,'social_5':65,'values_1':65,'values_2':60,'values_3':50,'values_4':75,'values_5':60,'relationship_1':65,'relationship_2':60,'relationship_3':70,'relationship_4':65,'relationship_5':70};
+    }
+    return vals.map((k, v) => MapEntry(k, SpectrumAnswer(
+      questionId: k, value: v, skipped: false, answeredAt: DateTime.now())));
+  }
+
+  static Map<String, SpectrumAnswer> get myDemoAnswers {
+    final vals = {'personality_1':35,'personality_2':72,'personality_3':82,'personality_4':42,'personality_5':72,'social_1':28,'social_2':62,'social_3':38,'social_4':78,'social_5':48,'values_1':88,'values_2':68,'values_3':80,'values_4':62,'values_5':72,'relationship_1':78,'relationship_2':62,'relationship_3':72,'relationship_4':58,'relationship_5':82};
+    return vals.map((k, v) => MapEntry(k, SpectrumAnswer(
+      questionId: k, value: v, skipped: false, answeredAt: DateTime.now())));
+  }
+
+  static List<MatchResult> buildDemoMatches() {
+    final myAnswers = myDemoAnswers;
+    final matches = <MatchResult>[];
+    for (final profile in fakeProfiles) {
+      final uid = profile['uid'] as String;
+      final theirAnswers = _answersFor(uid);
+      double overallScore = 0; int count = 0;
+      for (final id in myAnswers.keys) {
+        if (theirAnswers.containsKey(id)) {
+          overallScore += (100 - (myAnswers[id]!.value - theirAnswers[id]!.value).abs()) / 100;
+          count++;
+        }
+      }
+      if (count > 0) overallScore = (overallScore / count) * 100;
+      final categoryScores = <String, double>{};
+      for (final category in ['personality', 'social', 'values', 'relationships']) {
+        final catIds = kTier1Questions.where((q) => q.category == category).map((q) => q.id).toSet();
+        double catScore = 0; int catCount = 0;
+        for (final id in catIds) {
+          if (myAnswers.containsKey(id) && theirAnswers.containsKey(id)) {
+            catScore += (100 - (myAnswers[id]!.value - theirAnswers[id]!.value).abs()) / 100;
+            catCount++;
+          }
+        }
+        categoryScores[category] = catCount > 0 ? (catScore / catCount) * 100 : 0;
+      }
+      matches.add(MatchResult(uid: uid, firstName: profile['firstName'] as String,
+        lastName: profile['lastName'] as String?, photoUrl: null,
+        roomTier: profile['roomTier'] as String, overallScore: overallScore,
+        categoryScores: categoryScores, theirAnswers: theirAnswers,
+        isVerified: profile['isVerified'] as bool? ?? false));
+    }
+    matches.sort((a, b) => b.overallScore.compareTo(a.overallScore));
+    return matches;
+  }
+}

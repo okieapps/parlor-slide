@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Profile photos — readable by any signed-in user (matches see them),
+    // writable only by the owner.
+    match /users/{uid}/photos/{file} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Video prompt clips — same visibility as photos.
+    match /users/{uid}/prompts/{file} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Verification selfies — private to the owner. Admins review via the
+    // tokenized download URL stored in the (admin-readable) verifications doc,
+    // which bypasses these read rules, so no public read is needed here.
+    match /users/{uid}/verification/{file} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

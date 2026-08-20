@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "378472593461",
+    "project_id": "parlor-slide",
+    "storage_bucket": "parlor-slide.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:378472593461:android:ebfd8f29c46666ef29997c",
+        "android_client_info": {
+          "package_name": "com.parlorslide.parlor_slide"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQ17b5Tl5wMRFXHCdMzNGBOKxVXSOfe0U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
