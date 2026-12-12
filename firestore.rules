@@ -28,6 +28,7 @@ service cloud.firestore {
       match /answers/{doc}     { allow read, write: if isOwner(uid); } // weekly answers
       match /checkIns/{doc}    { allow read, write: if isOwner(uid); } // Share My Date log
       match /consumables/{doc} { allow read, write: if isOwner(uid); } // purchased balances
+      match /blocked/{other}    { allow read, write: if isOwner(uid); } // blocked users
     }
 
     // ---- Spectrum answers: answers/{uid}/responses/{questionId} ----
@@ -68,6 +69,28 @@ service cloud.firestore {
     match /surveyTokens/{id} {
       allow read, update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---- Interest signals (glance/raiseGlass/nod) ----
+    match /signals/{sigId} {
+      allow read: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.from == request.auth.uid;
+    }
+
+    // ---- Conversations + messages (participants only) ----
+    match /conversations/{convId} {
+      allow read, create, update: if isSignedIn() && request.auth.uid in (request.resource == null ? resource.data.participants : request.resource.data.participants);
+      match /messages/{msgId} {
+        allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participants;
+        allow create: if isSignedIn() && request.resource.data.from == request.auth.uid && request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participants;
+      }
+    }
+
+    // ---- Reports (create by anyone signed in as themselves; admin reads) ----
+    match /reports/{id} {
+      allow create: if isSignedIn() && request.resource.data.reporterUid == request.auth.uid;
+      allow read, update, delete: if isAdmin();
     }
   }
 }

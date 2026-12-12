@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../dates/plan_date_screen.dart';
+import '../../services/signal_service.dart';
+import '../../services/chat_service.dart';
+import '../../services/purchase_service.dart';
+import '../../services/moderation_service.dart';
+import '../chat/chat_screen.dart';
 import '../../models/spectrum_question.dart';
 import '../../models/spectrum_service.dart';
 import 'matches_screen.dart';
@@ -45,6 +50,7 @@ class _MatchProfileScreenState extends State<MatchProfileScreen> with SingleTick
         headerSliverBuilder: (_, __) => [
           SliverAppBar(expandedHeight: 280, pinned: true, backgroundColor: PSColors.bgSurface,
             leading: IconButton(icon: const Icon(Icons.arrow_back_ios_rounded, color: PSColors.textPrimary, size: 20), onPressed: () => Navigator.pop(context)),
+            actions: [_moderationMenu()],
             flexibleSpace: FlexibleSpaceBar(background: widget.match.photoUrl != null
               ? Image.network(widget.match.photoUrl!, fit: BoxFit.cover, width: double.infinity,
                   errorBuilder: (_, __, ___) => Container(color: PSColors.bgCard, child: const Icon(Icons.person_rounded, color: PSColors.textMuted, size: 80)))
@@ -200,13 +206,13 @@ class _MatchProfileScreenState extends State<MatchProfileScreen> with SingleTick
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         decoration: const BoxDecoration(color: PSColors.bgElevated, border: Border(top: BorderSide(color: PSColors.borderSubtle))),
         child: Row(children: [
-          _signalBtn('👁️', 'Glance'),
+          _signalBtn('👁️', 'Glance', () => _sendSignal(PSSignalService.glance, 'Glance')),
           const SizedBox(width: 8),
-          _signalBtn('🥂', 'Raise glass'),
+          _signalBtn('🥂', 'Raise glass', () => _sendSignal(PSSignalService.raiseGlass, 'Raised glass')),
           const SizedBox(width: 8),
           Expanded(child: OutlinedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlanDateScreen(otherUid: widget.match.uid, otherName: widget.match.firstName))), child: const Text('📅 Plan'))),
           const SizedBox(width: 8),
-          Expanded(child: ElevatedButton(onPressed: () {}, child: const Text('Send a nod →'))),
+          Expanded(child: ElevatedButton(onPressed: _sendNod, child: const Text('Send a nod →'))),
         ])),
     );
   }
@@ -229,8 +235,18 @@ class _MatchProfileScreenState extends State<MatchProfileScreen> with SingleTick
     ]);
   }
 
-  Widget _signalBtn(String icon, String label) {
-    return GestureDetector(onTap: () {},
+  Widget _moderationMenu() { return PopupMenuButton<String>(icon: const Icon(Icons.more_vert, color: PSColors.textPrimary), color: PSColors.bgElevated, onSelected: (v) { if (v == 'report') { _report(); } else if (v == 'block') { _block(); } }, itemBuilder: (_) => [PopupMenuItem(value: 'report', child: Text('Report', style: TextStyle(color: PSColors.textPrimary))), PopupMenuItem(value: 'block', child: Text('Block', style: TextStyle(color: PSColors.error)))]); }
+
+  Future<void> _block() async { final confirm = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(backgroundColor: PSColors.bgSurface, title: Text('Block ' + widget.match.firstName + '?', style: TextStyle(color: PSColors.cream)), content: Text('They will not appear to you or be able to reach you. Undo anytime in Settings.', style: TextStyle(color: PSColors.textMuted)), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: PSColors.textMuted))), TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Block', style: TextStyle(color: PSColors.error)))])); if (confirm != true) return; await PSModerationService.block(widget.match.uid, widget.match.firstName); if (!mounted) return; Navigator.pop(context); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.match.firstName + ' blocked.'))); }
+
+  Future<void> _report() async { final reason = await showModalBottomSheet<String>(context: context, backgroundColor: PSColors.bgElevated, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))), builder: (_) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [Padding(padding: const EdgeInsets.all(16), child: Text('Report ' + widget.match.firstName, style: TextStyle(color: PSColors.textMuted))), ...PSModerationService.reportReasons.map((r) => ListTile(title: Text(r, style: TextStyle(color: PSColors.textPrimary)), onTap: () => Navigator.pop(context, r))), const SizedBox(height: 12)]))); if (reason == null) return; await PSModerationService.report(reportedUid: widget.match.uid, reason: reason, context: 'match_profile'); if (!mounted) return; ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Thanks. Our team will review this.'))); }
+
+  Future<void> _sendSignal(String type, String label) async { try { await PSSignalService.send(widget.match.uid, type); if (!mounted) return; ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label + ' sent to ' + widget.match.firstName + '.'))); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not send. Try again.'))); } }
+
+  Future<void> _sendNod() async { try { await PSSignalService.send(widget.match.uid, PSSignalService.nod); final mutual = await PSSignalService.isMutualNod(widget.match.uid); if (!mounted) return; if (mutual && PSPurchaseService.hasChaise) { final cid = await PSChatService.openConversation(widget.match.uid, widget.match.firstName); if (!mounted) return; Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: cid, otherName: widget.match.firstName))); } else if (mutual) { showDialog(context: context, builder: (_) => AlertDialog(backgroundColor: PSColors.bgSurface, title: Text('Mutual nod!', style: TextStyle(color: PSColors.cream)), content: Text('You both nodded. Unlock The Chaise to start the conversation.', style: TextStyle(color: PSColors.textMuted)), actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('Later', style: TextStyle(color: PSColors.textMuted)))])); } else { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nod sent to ' + widget.match.firstName + '. A chat opens if they nod back.'))); } } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not send your nod. Try again.'))); } }
+
+  Widget _signalBtn(String icon, String label, VoidCallback onTap) {
+    return GestureDetector(onTap: onTap,
       child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: PSColors.bgCard, borderRadius: BorderRadius.circular(10), border: Border.all(color: PSColors.borderSubtle)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [

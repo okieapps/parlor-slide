@@ -1,7 +1,7 @@
 name: parlor_slide
 description: Parlor Slide — know each other differently.
 publish_to: 'none'
-version: 1.0.0+44
+version: 1.0.0+47
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -23,6 +23,7 @@ dependencies:
   firebase_messaging: ^15.1.0
   
   image_picker: ^1.1.2
+  video_player: ^2.9.2
 
 dev_dependencies:
   flutter_test:

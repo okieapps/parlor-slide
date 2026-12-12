@@ -5,6 +5,7 @@ import '../safety/share_my_date_screen.dart';
 import '../onboarding/photo_verification_screen.dart';
 import '../admin/verification_review_screen.dart';
 import '../profile/video_prompts_screen.dart';
+import 'blocked_users_screen.dart';
 import '../../services/verification_service.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -32,7 +33,7 @@ class SettingsScreen extends StatelessWidget {
             _buildToggle(context, 'Weekly question reminders', true),
           ]),
           _buildSection('Privacy', [
-            _buildNavItem('Blocked users', () {}),
+            _buildNavItem('Blocked users', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockedUsersScreen()))),
             _buildNavItem('Data & privacy', () {}),
           ]),
           _buildSection('Safety', [

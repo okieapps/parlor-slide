@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../screens/spectrum/weekly_questions_screen.dart';
+import '../screens/chat/chat_screen.dart';
 
 /// Background message handler — MUST be a top-level function annotated with
 /// @pragma('vm:entry-point'). Notification messages are shown by the OS
@@ -65,6 +66,15 @@ class PSPushService {
 
   static void _handleTap(RemoteMessage message) {
     final type = message.data['type'];
+    if (type == 'chat') {
+      final convId = message.data['convId'];
+      final otherName = (message.data['otherName'] ?? '').toString();
+      final nav = navigatorKey.currentState;
+      if (nav != null && convId != null && FirebaseAuth.instance.currentUser != null) {
+        nav.push(MaterialPageRoute(builder: (_) => ChatScreen(conversationId: convId, otherName: otherName)));
+      }
+      return;
+    }
     if (type == 'weekly_questions') {
       final nav = navigatorKey.currentState;
       if (nav != null && FirebaseAuth.instance.currentUser != null) {

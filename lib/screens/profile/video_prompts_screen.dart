@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/theme.dart';
 import '../../services/video_prompt_service.dart';
+import '../../widgets/video_prompt_player.dart';
 
 class VideoPromptsScreen extends StatefulWidget {
   const VideoPromptsScreen({super.key});
@@ -92,6 +93,10 @@ class _VideoPromptsScreenState extends State<VideoPromptsScreen> {
     );
   }
 
+  void _play(String url) {
+    showModalBottomSheet(context: context, backgroundColor: Colors.black, isScrollControlled: true, builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: VideoPromptPlayer(url: url))));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -153,6 +158,7 @@ class _VideoPromptsScreenState extends State<VideoPromptsScreen> {
               ],
             ),
           ),
+          if (hasVideo && !busy) IconButton(icon: const Icon(Icons.play_circle_outline, color: PSColors.ember), onPressed: () => _play(slot.videoUrl)),
           busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
               : TextButton(

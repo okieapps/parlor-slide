@@ -155,3 +155,28 @@ exports.sendWeeklyQuestionReminders = onSchedule(
     console.log(`Weekly reminder: ${sent} sent, ${failed} failed, ${stale.length} stale tokens.`);
   }
 );
+
+// ---------------------------------------------------------------------------
+// New-message push: when a message is created, notify the OTHER participant.
+// ---------------------------------------------------------------------------
+exports.onNewMessage = onDocumentCreated("conversations/{convId}/messages/{msgId}", async (event) => {
+  const msg = event.data && event.data.data();
+  if (!msg) return;
+  const from = msg.from;
+  const text = (msg.text || "").toString();
+  const convDoc = await admin.firestore().collection("conversations").doc(event.params.convId).get();
+  const conv = convDoc.data() || {};
+  const participants = conv.participants || [];
+  const toUid = participants.find((p) => p !== from);
+  if (!toUid) return;
+  const blk = await admin.firestore().collection("users").doc(toUid).collection("blocked").doc(from).get();
+  if (blk.exists) return;
+  const names = conv.names || {};
+  const fromName = (names[from] || "New message").toString();
+  const body = text.length > 120 ? text.slice(0, 117) + "..." : text;
+  await sendToUser(
+    toUid,
+    { title: fromName, body: body },
+    { type: "chat", convId: event.params.convId, otherName: fromName },
+  );
+});

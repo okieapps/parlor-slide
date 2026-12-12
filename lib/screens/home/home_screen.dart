@@ -11,6 +11,7 @@ import '../auth/auth_landing_screen.dart';
 import '../profile/profile_setup_screen.dart';
 import '../spectrum/spectrum_questions_screen.dart';
 import '../matches/matches_screen.dart';
+import '../chat/inbox_screen.dart';
 import '../settings/settings_screen.dart';
 import '../dates/my_dates_screen.dart';
 import '../onboarding/welcome_screen.dart';
@@ -49,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final pages = [
       const MatchesScreen(),
+      const InboxScreen(),
       const SpectrumQuestionsScreen(),
       _ProfileTab(profile: _profile, onSignOut: _signOut, onRefresh: _loadProfile),
     ];
@@ -70,12 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 _NavItem(icon: Icons.people_outline_rounded, activeIcon: Icons.people_rounded,
                   label: 'Matches', index: 0, current: _currentTab,
                   onTap: () => setState(() => _currentTab = 0)),
-                _NavItem(icon: Icons.tune_outlined, activeIcon: Icons.tune_rounded,
-                  label: 'My Rooms', index: 1, current: _currentTab,
+                _NavItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded,
+                  label: 'Chats', index: 1, current: _currentTab,
                   onTap: () => setState(() => _currentTab = 1)),
-                _NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded,
-                  label: 'Profile', index: 2, current: _currentTab,
+                _NavItem(icon: Icons.tune_outlined, activeIcon: Icons.tune_rounded,
+                  label: 'My Rooms', index: 2, current: _currentTab,
                   onTap: () => setState(() => _currentTab = 2)),
+                _NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded,
+                  label: 'Profile', index: 3, current: _currentTab,
+                  onTap: () => setState(() => _currentTab = 3)),
               ],
             ),
           ),
