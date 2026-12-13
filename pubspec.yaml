@@ -1,7 +1,7 @@
 name: parlor_slide
 description: Parlor Slide — know each other differently.
 publish_to: 'none'
-version: 1.0.0+47
+version: 1.0.0+48
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

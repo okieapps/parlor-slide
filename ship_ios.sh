@@ -17,7 +17,24 @@ echo "Version -> $NEW"
 mkdir -p build/native_assets/ios
 xattr -cr build/ 2>/dev/null || true
 
-# 3) build + upload in one step (destination=upload in ExportOptions.plist)
-flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+# 3) build + upload in one step (destination=upload in ExportOptions.plist).
+#    With destination=upload, flutter build ipa uploads successfully and then
+#    throws a harmless "Flutter failed to list directory ... build/ios/ipa"
+#    because it looks for a local .ipa that an upload never writes. The upload
+#    is already done by then, so we swallow that one specific message and fail
+#    loudly on anything else.
+set +e
+OUT=$(flutter build ipa --release --export-options-plist=ios/ExportOptions.plist 2>&1)
+CODE=$?
+set -e
+print -r -- "$OUT"
+if [ $CODE -ne 0 ]; then
+  if print -r -- "$OUT" | grep -q "failed to list directory"; then
+    echo "(Ignored Flutter's post-upload listing quirk — the upload already went out.)"
+  else
+    echo "Build failed — see the output above."
+    exit $CODE
+  fi
+fi
 
-echo "Done. $NEW is uploading to App Store Connect — appears in TestFlight after ~10-15 min."
+echo "Done. $NEW uploaded to App Store Connect — appears in TestFlight after ~10-15 min."
