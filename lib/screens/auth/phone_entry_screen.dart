@@ -23,6 +23,7 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
   final _dobCtrl     = TextEditingController();
 
   bool _rememberMe   = true;
+  bool _ageConfirmed = false;
   bool _isLoading    = false;
   String _countryCode = '+1';
   DateTime? _dob;
@@ -67,6 +68,11 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (widget.isNewUser && !_ageConfirmed) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Please confirm you are 18 or older to continue.')));
+      return;
+    }
     final phone = '$_countryCode${_phoneCtrl.text.replaceAll(RegExp(r'\D'), '')}';
     setState(() => _isLoading = true);
     final result = await PSVerifyService.sendOtp(phone);
@@ -82,6 +88,8 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
           email:        _emailCtrl.text.trim(),
           rememberMe:   _rememberMe,
           isNewUser:    widget.isNewUser,
+          dob:          _dob,
+          ageConfirmed: _ageConfirmed,
         ),
       ));
     } else {
@@ -214,6 +222,16 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
                   ],
 
                   const SizedBox(height: 20),
+
+                  // ── Age confirmation (register only)
+                  if (widget.isNewUser) ...[
+                    PSCheckboxRow(
+                      value: _ageConfirmed,
+                      label: 'I confirm I am 18 years of age or older',
+                      onChanged: (v) => setState(() => _ageConfirmed = v ?? false),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
 
                   // ── Remember me
                   PSCheckboxRow(

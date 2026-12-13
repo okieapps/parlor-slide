@@ -57,3 +57,4 @@ ui-debug*.log
 exec -l /
 *.log
 .DS_Store
+_deadcode_removed/

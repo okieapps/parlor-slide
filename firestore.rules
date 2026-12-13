@@ -9,6 +9,18 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
     }
 
+    // 18 years in ms (avg year 365.25d): 18*365.25*24*3600*1000 = 568036800000
+    function isAdultDob(dob) {
+      return dob is timestamp &&
+        dob.toMillis() <= request.time.toMillis() - 568036800000;
+    }
+    // Enforce only when a dob is present in the written doc, so legacy docs
+    // without one can still be updated.
+    function ageOk() {
+      return !request.resource.data.keys().hasAny(['dob']) ||
+        isAdultDob(request.resource.data.dob);
+    }
+
     // ---- User profiles ----
     // Signed-in users may READ any profile (needed to see matches). Owner writes
     // only, and owner may NOT change isVerified/isAdmin (set by admins only).
@@ -16,11 +28,13 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isOwner(uid)
         && request.resource.data.get('isVerified', false) == false
-        && request.resource.data.get('isAdmin', false) == false;
+        && request.resource.data.get('isAdmin', false) == false
+        && ageOk();
       allow update: if isAdmin() || (
         isOwner(uid)
         && request.resource.data.get('isVerified', false) == resource.data.get('isVerified', false)
         && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
+        && ageOk()
       );
       allow delete: if isOwner(uid) || isAdmin();
 

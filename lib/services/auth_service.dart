@@ -24,6 +24,9 @@ class PSAuthService {
     required String lastName,
     required String email,
     required String phone,
+    DateTime? dob,
+    int? age,
+    bool ageConfirmed = false,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -34,6 +37,10 @@ class PSAuthService {
       'lastName':  lastName,
       'email':     email.isNotEmpty ? email : null,
       'phone':     phone,
+      if (dob != null) 'dob': Timestamp.fromDate(dob),
+      if (age != null) 'age': age,
+      'ageConfirmed': ageConfirmed,
+      'ageConfirmedAt': FieldValue.serverTimestamp(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
       'profileComplete': false,

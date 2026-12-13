@@ -20,6 +20,8 @@ class PhoneOtpScreen extends StatefulWidget {
   final String email;
   final bool rememberMe;
   final bool isNewUser;
+  final DateTime? dob;
+  final bool ageConfirmed;
 
   const PhoneOtpScreen({
     super.key,
@@ -30,6 +32,8 @@ class PhoneOtpScreen extends StatefulWidget {
     required this.email,
     required this.rememberMe,
     required this.isNewUser,
+    this.dob,
+    this.ageConfirmed = false,
   });
 
   @override
@@ -100,11 +104,22 @@ class _PhoneOtpScreenState extends State<PhoneOtpScreen> {
 
       // Save full profile to Firestore if new user
       if (widget.isNewUser) {
+        final dobVal = widget.dob;
+        int? ageVal;
+        if (dobVal != null) {
+          final now = DateTime.now();
+          ageVal = now.year - dobVal.year;
+          if (now.month < dobVal.month ||
+              (now.month == dobVal.month && now.day < dobVal.day)) ageVal--;
+        }
         await PSAuthService.saveUserProfile(
           firstName: widget.firstName,
           lastName: widget.lastName,
           email: widget.email,
           phone: widget.phoneE164,
+          dob: dobVal,
+          age: ageVal,
+          ageConfirmed: widget.ageConfirmed,
         );
       }
 
