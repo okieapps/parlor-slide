@@ -24,12 +24,11 @@ xattr -cr build/ 2>/dev/null || true
 #    is already done by then, so we swallow that one specific message and fail
 #    loudly on anything else.
 set +e
-OUT=$(flutter build ipa --release --export-options-plist=ios/ExportOptions.plist 2>&1)
-CODE=$?
+flutter build ipa --release --export-options-plist=ios/ExportOptions.plist 2>&1 | tee /tmp/ps_ship_build.log
+CODE=${pipestatus[1]}
 set -e
-print -r -- "$OUT"
 if [ $CODE -ne 0 ]; then
-  if print -r -- "$OUT" | grep -q "failed to list directory"; then
+  if grep -q "failed to list directory" /tmp/ps_ship_build.log; then
     echo "(Ignored Flutter's post-upload listing quirk — the upload already went out.)"
   else
     echo "Build failed — see the output above."
